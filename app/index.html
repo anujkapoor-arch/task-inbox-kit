@@ -1,0 +1,710 @@
+<title>Task Inbox</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access", "notifications"]}</script>
+<style>
+/* Layout: a full-height app. Header and filter rows stay put; below them a three-column kanban board (To do, In progress, Done) where each column scrolls on its own. Cards drag between columns and open a detail dialog. Snoozed and Not tasks are flat lists behind view tabs. */
+:root {
+  --bg: #f3f5f7; --surface: #ffffff; --col: #e9edf1; --line: #dde2e8; --fg: #17202b; --muted: #5d6a79;
+  --accent: #0b6e69; --accent-fg: #ffffff; --accent-soft: #dff0ee;
+  --high: #b3261e; --high-soft: #fbe6e3; --warn: #8a5a00; --ok: #1f7a3f; --bad: #b3261e;
+  --slack: #7c3085; --whatsapp: #1c8a4b; --telegram: #1f7fc4; --gmail: #c5392b;
+  --shadow: 0 1px 2px rgba(23, 32, 43, .12);
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12171d; --surface: #222b36; --col: #19202a; --line: #2b3541; --fg: #e6ebf1; --muted: #93a0b0;
+  --accent: #4fc3bb; --accent-fg: #06201e; --accent-soft: #173734;
+  --high: #ff8a80; --high-soft: #3d1f1c; --warn: #e2b455; --ok: #6fcf8f; --bad: #ff8a80;
+  --slack: #c98ad1; --whatsapp: #5fd08c; --telegram: #6bb8ee; --gmail: #f08b7f;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .4); color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12171d; --surface: #222b36; --col: #19202a; --line: #2b3541; --fg: #e6ebf1; --muted: #93a0b0;
+  --accent: #4fc3bb; --accent-fg: #06201e; --accent-soft: #173734;
+  --high: #ff8a80; --high-soft: #3d1f1c; --warn: #e2b455; --ok: #6fcf8f; --bad: #ff8a80;
+  --slack: #c98ad1; --whatsapp: #5fd08c; --telegram: #6bb8ee; --gmail: #f08b7f;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .4); color-scheme: dark }
+
+html, body { height: 100%; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.45; display: flex; flex-direction: column; overflow: hidden; padding-top: env(safe-area-inset-top, 0px); }
+button, select { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible, a:focus-visible, select:focus-visible, .card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { width: 100%; max-width: 1320px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+header { flex: none; border-bottom: 1px solid var(--line); }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-block: 14px 10px; }
+h1 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+.count { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.grow { flex: 1; min-width: 0; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 6px 12px; font-weight: 500; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.btn[disabled] { opacity: .55; cursor: default; }
+.health { display: flex; flex-wrap: wrap; gap: 4px 14px; padding-bottom: 10px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.health span { display: inline-flex; align-items: center; gap: 6px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+.dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); }
+.health .err { color: var(--bad); }
+.dot.wait { background: none; border: 1.5px solid var(--muted); }
+.dot.run { background: var(--accent); }
+.health .now { color: var(--fg); }
+.health .hint { flex-basis: 100%; color: var(--bad); }
+@media (prefers-reduced-motion: no-preference) { .dot.run { animation: pulse 1s ease-in-out infinite; } }
+@keyframes pulse { 50% { opacity: .25; transform: scale(.7); } }
+.settings { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 2px 2px 30px; max-width: 760px; width: 100%; }
+.settings > p { margin: 0 0 4px; color: var(--muted); max-width: 65ch; }
+.chan { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: flex; gap: 14px; align-items: flex-start; }
+.chan .body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.chan h3 { margin: 0; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.chan .line { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.chan .line.err { color: var(--bad); }
+.chan .line.state { font-family: var(--mono); font-size: 12px; }
+.switch { flex: none; width: 44px; height: 26px; border-radius: 13px; border: 1px solid var(--line); background: var(--col); padding: 2px; display: flex; }
+.switch::after { content: ""; width: 20px; height: 20px; border-radius: 50%; background: var(--muted); }
+.switch[aria-checked="true"] { background: var(--accent); border-color: var(--accent); justify-content: flex-end; }
+.switch[aria-checked="true"]::after { background: var(--accent-fg); }
+
+main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.filters { flex: none; display: flex; flex-wrap: wrap; gap: 8px; padding-block: 12px 8px; align-items: center; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.tab, .chip { border: 1px solid transparent; background: none; border-radius: 6px; padding: 4px 10px; color: var(--muted); font-weight: 500; }
+.tab[aria-pressed="true"] { background: var(--surface); border-color: var(--line); color: var(--fg); }
+.chip { border-color: var(--line); display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--fg); }
+.tab .n { font-family: var(--mono); font-size: 12px; margin-left: 4px; }
+.frow { flex: none; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding-bottom: 12px; }
+.fgroup { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.flabel { font-size: 12px; color: var(--muted); margin-right: 2px; }
+.chip .n { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+select.chip { background: var(--surface); color: var(--fg); font-size: 13px; max-width: 190px; }
+select.chip.on { background: var(--accent-soft); border-color: var(--accent); }
+.clear { border: 0; background: none; color: var(--accent); font-size: 13px; padding: 4px 6px; text-decoration: underline; }
+#search { flex: 1; min-width: 140px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 6px; padding: 6px 10px; font: inherit; }
+
+.board { flex: 1; min-height: 0; display: flex; gap: 12px; padding-bottom: 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; }
+.col { flex: 1 0 290px; scroll-snap-align: start; display: flex; flex-direction: column; min-height: 0; background: var(--col); border-radius: 8px; border: 2px solid transparent; }
+.col.over { border-color: var(--accent); background: var(--accent-soft); }
+.col-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 12px 12px 8px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.col-head .n { font-family: var(--mono); font-weight: 500; letter-spacing: 0; }
+.col-body { flex: 1; min-height: 60px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 2px 6px 8px; }
+.col-note { color: var(--muted); font-size: 12.5px; text-align: center; padding: 18px 10px; }
+
+.card { background: var(--surface); border-radius: 6px; box-shadow: var(--shadow); padding: 10px 12px; cursor: grab; display: flex; flex-direction: column; gap: 8px; border-left: 3px solid transparent; }
+.card:hover { background: color-mix(in srgb, var(--surface) 92%, var(--accent)); }
+.card.high { border-left-color: var(--high); }
+.card.dragging { opacity: .4; }
+.card.flat { cursor: pointer; }
+.title { font-weight: 500; font-size: 14px; overflow-wrap: anywhere; }
+.col.done .title, .card.dismissed .title { color: var(--muted); }
+.col.done .title { text-decoration: line-through; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.foot { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); min-width: 0; }
+.foot .where { display: inline-flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+.foot .where span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.key { font-family: var(--mono); font-size: 11.5px; flex: none; }
+.age { font-family: var(--mono); font-size: 11.5px; flex: none; font-variant-numeric: tabular-nums; }
+.avatar { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 10.5px; font-weight: 600; background: var(--accent-soft); color: var(--fg); }
+.src { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+.src.slack { background: var(--slack); } .src.whatsapp { background: var(--whatsapp); } .src.telegram { background: var(--telegram); } .src.gmail { background: var(--gmail); }
+.pill { font-family: var(--mono); font-size: 11.5px; border-radius: 4px; padding: 1px 6px; }
+.pill.high, .pill.overdue { background: var(--high-soft); color: var(--high); }
+.pill.due, .pill.customer { background: var(--accent-soft); color: var(--fg); }
+.pill.internal, .pill.other { border: 1px solid var(--line); color: var(--muted); }
+
+.list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px 2px 30px; max-width: 760px; width: 100%; }
+
+dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--fg); padding: 0; width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 48px); }
+dialog::backdrop { background: rgba(10, 15, 20, .5); }
+.dlg { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px 20px; }
+.dlg-top { display: flex; align-items: center; gap: 10px; }
+.dlg h2 { margin: 0; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; text-wrap: balance; }
+.dlg .x { border: 0; background: none; font-size: 20px; line-height: 1; padding: 4px 8px; color: var(--muted); border-radius: 6px; }
+.dlg .x:hover { background: var(--col); }
+.status { border: 1px solid var(--line); background: var(--col); border-radius: 6px; padding: 5px 8px; font-weight: 600; font-size: 13px; }
+.status.in_progress { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.status.done { background: var(--accent-soft); border-color: var(--accent); }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; color: var(--muted); align-items: center; }
+.meta span { display: inline-flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+.times { font-family: var(--mono); font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 2px 16px; }
+.thread { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; background: var(--bg); border-radius: 6px; font-size: 13px; max-height: 260px; overflow-y: auto; }
+.thread h4 { margin: 0; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.thread .m { color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.thread .m b { color: var(--fg); font-weight: 500; }
+.thread .m.ask { color: var(--fg); border-left: 3px solid var(--accent); padding-left: 8px; }
+.thread .m time { font-family: var(--mono); font-size: 11.5px; margin-left: 6px; }
+.details { margin: 0; max-width: 65ch; overflow-wrap: anywhere; }
+.quote { margin: 0; padding: 8px 10px; background: var(--bg); border-radius: 6px; font-size: 13px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.quote b { color: var(--fg); font-weight: 500; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.actions .btn { padding: 4px 10px; font-size: 13px; background: var(--bg); }
+.actions a.btn { text-decoration: none; color: var(--fg); }
+
+.empty { text-align: center; color: var(--muted); padding: 56px 16px; }
+.empty h2 { color: var(--fg); font-size: 16px; font-weight: 600; margin: 0 0 6px; text-wrap: balance; }
+.empty p { margin: 0 auto 14px; max-width: 46ch; }
+@media (max-width: 480px) { .col { flex-basis: 84vw; } }
+@media (prefers-reduced-motion: no-preference) { .btn, .chip, .tab, .col, .card { transition: background-color .12s, border-color .12s; } }
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="head">
+      <h1>Task Inbox</h1>
+      <span class="count" id="count"></span>
+      <span class="grow"></span>
+      <button class="btn" id="scan" hidden>Scan now</button>
+    </div>
+    <div class="health" id="health" hidden></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="filters" id="filters" hidden>
+    <div class="tabs" id="tabs"></div>
+    <input id="search" type="search" placeholder="Search tasks, people, chats" autocomplete="off">
+  </div>
+  <div class="frow" id="frow" hidden></div>
+  <div class="board" id="board" hidden></div>
+  <div class="list" id="list" hidden></div>
+  <div class="settings" id="settings" hidden></div>
+  <div class="empty" id="empty">
+    <h2 id="empty-title">Opening your task list</h2>
+    <p id="empty-text">Tasks found in Slack, WhatsApp, Telegram and Gmail show up here.</p>
+    <button class="btn primary" id="empty-btn" hidden></button>
+  </div>
+</main>
+<dialog id="dlg" aria-label="Task details"></dialog>
+
+<script>
+const DIR = "~/task-inbox/data";
+// The repo must live at ~/task-inbox. If you cloned it somewhere else, change these three paths before you publish this page.
+const SCAN_CMD = "mkdir -p $HOME/task-inbox/logs && $HOME/task-inbox/.venv/bin/python $HOME/task-inbox/collector.py >> $HOME/task-inbox/logs/collector.log 2>&1";
+const SOURCES = ["slack", "whatsapp", "telegram", "gmail"];
+const SOURCE_LABEL = { slack: "Slack", whatsapp: "WhatsApp", telegram: "Telegram", gmail: "Gmail" };
+const COLS = [["open", "To do"], ["in_progress", "In progress"], ["done", "Done"]];
+const VIEWS = [["board", "Board"], ["snoozed", "Snoozed"], ["dismissed", "Not tasks"], ["settings", "Settings"]];
+const CONFIG = "~/task-inbox/config.json";
+const CHANNEL_INFO = {
+  slack: "Messages sent to you, mentions of you, and the to-do lists you DM yourself. Uses the Slack user token in ~/task-inbox/.env.",
+  whatsapp: "Groups whose names match your list in config.json, and DMs from people in those groups. Reads the WhatsApp bridge running on this Mac. Other chats are never read.",
+  telegram: "Groups whose names match your list in config.json. Uses the Telegram session string in ~/task-inbox/.env.",
+  gmail: "Your inbox, without promotions and social. Reads through the Gmail connector on your Claude account.",
+};
+const ORIGINS = [["customer", "Customers"], ["internal", "Internal"], ["other", "Other"]];
+const DONE_DAYS = 14;
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+let desktop = null, tasks = [], state = {}, overrides = {}, status = null, keyOf = new Map();
+let view = "board", sourceFilter = null, originFilter = null, urgentOnly = false, dueOnly = false, personFilter = "", query = "";
+let openId = null, dragging = null, knownIds = null, scanning = false, progress = null, config = null;
+const running = () => !!(progress && progress.running && Date.now() - new Date(progress.updated_at || progress.started_at).getTime() < 12 * 60000);
+function fixHint(err) {
+  if (/authenticat|OAuth|log ?in/i.test(err || "")) return "The Claude login on this Mac expired. Open Terminal, run claude, log in, then press Scan now.";
+  return "";
+}
+
+const originOf = (t) => overrides[t.id] || t.origin || "internal";
+const who = (t) => t.requester || t.msg_from || "Unknown";
+const active = (s) => s === "open" || s === "in_progress";
+
+function statusOf(t) {
+  const s = state[t.id];
+  if (!s) return "open";
+  if (s.status === "snoozed" && s.snoozed_until && new Date(s.snoozed_until) <= new Date()) return "open";
+  return s.status || "open";
+}
+function ago(iso) {
+  const m = Math.max(0, (Date.now() - new Date(iso).getTime()) / 60000);
+  if (m < 60) return Math.round(m) + "m";
+  if (m < 1440) return Math.round(m / 60) + "h";
+  return Math.round(m / 1440) + "d";
+}
+function dueInfo(due) {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const d = new Date(due + "T00:00:00");
+  const days = Math.round((d - today) / 86400000);
+  const label = days === 0 ? "due today" : days === 1 ? "due tomorrow" : days < 0 ? "overdue " + (-days) + "d" :
+    "due " + d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  return { label, overdue: days < 0 };
+}
+function initials(name) {
+  const parts = name.replace(/[<(@].*$/, "").trim().split(/[\s._-]+/).filter(Boolean);
+  return ((parts[0] || "?")[0] + (parts[1] ? parts[1][0] : "")).toUpperCase();
+}
+const stamp = (iso) => new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const doneAt = (t) => new Date(state[t.id]?.updated_at || t.msg_time).getTime();
+const recentDone = (t) => Date.now() - doneAt(t) < DONE_DAYS * 86400000;
+
+function showEmpty(title, text, btnLabel, onClick) {
+  $("empty").hidden = false; $("board").hidden = true; $("list").hidden = true; $("settings").hidden = true;
+  $("empty-title").textContent = title;
+  $("empty-text").textContent = text;
+  const b = $("empty-btn");
+  b.hidden = !btnLabel;
+  if (btnLabel) { b.textContent = btnLabel; b.onclick = onClick; }
+}
+
+function render() {
+  if (dragging) return;  // a redraw would cancel the drag
+  const counts = { open: 0, in_progress: 0, done: 0, snoozed: 0, dismissed: 0 };
+  for (const t of tasks) counts[statusOf(t)] = (counts[statusOf(t)] || 0) + 1;
+  $("count").textContent = counts.open + " to do · " + counts.in_progress + " in progress";
+  const badge = counts.open + counts.in_progress;
+  desktop?.app?.dock?.setBadge(badge ? String(badge) : "").catch(() => {});
+
+  const tabs = $("tabs"); tabs.replaceChildren();
+  for (const [key, label] of VIEWS) {
+    const b = el("button", "tab", label);
+    b.setAttribute("aria-pressed", String(view === key));
+    if (key in counts) b.appendChild(el("span", "n", String(counts[key])));
+    b.onclick = () => { view = key; render(); };
+    tabs.appendChild(b);
+  }
+
+  // Filter row. Counts are for the current view, so each chip says how many it would show.
+  const inView = tasks.filter((t) => {
+    const s = statusOf(t);
+    return view === "board" ? active(s) || (s === "done" && recentDone(t)) : s === view;
+  });
+  const people = [...new Set(inView.map(who))].sort((a, b) => a.localeCompare(b));
+  if (personFilter && !people.includes(personFilter)) personFilter = "";
+  const frow = $("frow"); frow.replaceChildren();
+  const group = (label) => { const g = el("div", "fgroup"); g.appendChild(el("span", "flabel", label)); frow.appendChild(g); return g; };
+  const chip = (parent, label, on, onClick, n, srcCls) => {
+    const b = el("button", "chip");
+    if (srcCls) b.appendChild(el("span", "src " + srcCls));
+    b.appendChild(document.createTextNode(label));
+    if (n != null) b.appendChild(el("span", "n", String(n)));
+    b.setAttribute("aria-pressed", String(on));
+    b.onclick = onClick;
+    parent.appendChild(b);
+  };
+  const from = group("From");
+  for (const [key, label] of ORIGINS) {
+    const n = inView.filter((t) => originOf(t) === key).length;
+    if (key === "other" && !n && originFilter !== key) continue;
+    chip(from, label, originFilter === key, () => { originFilter = originFilter === key ? null : key; render(); }, n);
+  }
+  const via = group("Via");
+  for (const s of SOURCES) chip(via, SOURCE_LABEL[s], sourceFilter === s, () => { sourceFilter = sourceFilter === s ? null : s; render(); }, null, s);
+  const show = group("Show");
+  chip(show, "Urgent", urgentOnly, () => { urgentOnly = !urgentOnly; render(); }, inView.filter((t) => t.priority === "high").length);
+  chip(show, "Has due date", dueOnly, () => { dueOnly = !dueOnly; render(); }, inView.filter((t) => t.due).length);
+  const sel = el("select", "chip" + (personFilter ? " on" : ""));
+  sel.setAttribute("aria-label", "Filter by person");
+  sel.appendChild(new Option("Anyone", ""));
+  for (const p of people) sel.appendChild(new Option(p + " (" + inView.filter((t) => who(t) === p).length + ")", p));
+  sel.value = personFilter;
+  sel.onchange = () => { personFilter = sel.value; render(); };
+  show.appendChild(sel);
+  const q = query.trim().toLowerCase();
+  const filtered = originFilter || sourceFilter || urgentOnly || dueOnly || personFilter;
+  if (filtered) {
+    const c = el("button", "clear", "Clear filters");
+    c.onclick = () => { originFilter = sourceFilter = null; urgentOnly = dueOnly = false; personFilter = ""; render(); };
+    frow.appendChild(c);
+  }
+
+  const shown = inView
+    .filter((t) => !sourceFilter || t.source === sourceFilter)
+    .filter((t) => !originFilter || originOf(t) === originFilter)
+    .filter((t) => !urgentOnly || t.priority === "high")
+    .filter((t) => !dueOnly || t.due)
+    .filter((t) => !personFilter || who(t) === personFilter)
+    .filter((t) => !q || [t.title, t.details, t.requester, t.chat, keyOf.get(t.id)].join(" ").toLowerCase().includes(q));
+
+  $("empty").hidden = true;
+  $("board").hidden = view !== "board"; $("list").hidden = view === "board" || view === "settings";
+  $("settings").hidden = view !== "settings"; $("frow").hidden = view === "settings"; $("search").hidden = view === "settings";
+  if (view === "board") renderBoard(shown, counts, q || filtered);
+  else if (view === "settings") renderSettings();
+  else renderList(shown, q || filtered);
+  renderDialog();
+}
+
+function renderBoard(shown, counts, filtered) {
+  const rank = { high: 0, normal: 1, low: 2 };
+  const board = $("board"); board.replaceChildren();
+  for (const [key, label] of COLS) {
+    const items = shown.filter((t) => statusOf(t) === key).sort((a, b) => key === "done"
+      ? doneAt(b) - doneAt(a)
+      : (rank[a.priority] ?? 1) - (rank[b.priority] ?? 1) || new Date(b.msg_time) - new Date(a.msg_time));
+    const col = el("section", "col " + key);
+    const head = el("div", "col-head", label);
+    head.appendChild(el("span", "n", String(items.length)));
+    col.appendChild(head);
+    const body = el("div", "col-body");
+    for (const t of items) body.appendChild(cardNode(t, true));
+    if (!items.length) body.appendChild(el("div", "col-note",
+      filtered ? "No tasks match these filters." :
+      key === "open" ? (tasks.length ? "Nothing waiting. New asks show up within 15 minutes." : "No tasks yet. The scanner checks every 15 minutes.") :
+      key === "in_progress" ? "Drag a card here when you start on it." : "Finished tasks land here."));
+    if (key === "done" && counts.done > items.length && !filtered) {
+      const older = tasks.filter((t) => statusOf(t) === "done" && !recentDone(t)).length;
+      if (older) body.appendChild(el("div", "col-note", older + " older than " + DONE_DAYS + " days hidden"));
+    }
+    col.appendChild(body);
+    col.ondragover = (e) => { if (dragging) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; col.classList.add("over"); } };
+    col.ondragleave = (e) => { if (!col.contains(e.relatedTarget)) col.classList.remove("over"); };
+    col.ondrop = (e) => {
+      e.preventDefault();
+      const t = tasks.find((x) => x.id === dragging);
+      dragging = null;
+      if (t && statusOf(t) !== key) setStatus(t, key); else render();
+    };
+    board.appendChild(col);
+  }
+}
+
+function renderList(shown, filtered) {
+  const list = $("list"); list.replaceChildren();
+  shown.sort((a, b) => new Date(b.msg_time) - new Date(a.msg_time));
+  for (const t of shown) list.appendChild(cardNode(t, false));
+  if (!shown.length) list.appendChild(el("div", "col-note", filtered ? "No tasks match these filters." : "Nothing here."));
+}
+
+function renderSettings() {
+  const box = $("settings"); box.replaceChildren();
+  box.appendChild(el("p", null, "Turn a channel off to stop reading it. Scans run every 15 minutes while this Mac is awake. After sleep or a shutdown, the next scan starts from where the last good one stopped, so nothing in between is skipped."));
+  for (const s of SOURCES) {
+    const on = !!(config && config[s] && config[s].enabled);
+    const info = (status?.sources || {})[s];
+    const row = el("div", "chan");
+    const body = el("div", "body");
+    const h = el("h3"); h.appendChild(el("span", "src " + s)); h.appendChild(document.createTextNode(SOURCE_LABEL[s]));
+    body.appendChild(h);
+    let state = "Off. Not read.", cls = "line state";
+    if (on && !info) state = "On. Waiting for the next scan.";
+    else if (on && info.ok) state = "Connected. Last read " + ago(info.last_ok_at || status.finished_at) + " ago, " + info.new_messages + " new messages.";
+    else if (on) { state = "Failing since " + (info.last_ok_at ? ago(info.last_ok_at) + " ago" : "the first scan") + ". " + (fixHint(info.error) || info.error || ""); cls += " err"; }
+    body.appendChild(el("div", cls, state));
+    body.appendChild(el("div", "line", CHANNEL_INFO[s]));
+    if (on && info?.ok && info.chats?.length) body.appendChild(el("div", "line", "New messages last scan in: " + info.chats.slice(0, 8).join(", ") + (info.chats.length > 8 ? " and " + (info.chats.length - 8) + " more" : "")));
+    row.appendChild(body);
+    const sw = el("button", "switch");
+    sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", String(on));
+    sw.setAttribute("aria-label", (on ? "Disconnect " : "Connect ") + SOURCE_LABEL[s]);
+    sw.title = on ? "On. Click to stop reading " + SOURCE_LABEL[s] : "Off. Click to read " + SOURCE_LABEL[s];
+    sw.disabled = !config;
+    sw.onclick = () => setChannel(s, !on);
+    row.appendChild(sw);
+    box.appendChild(row);
+  }
+}
+
+// Only the enabled flag is touched; the rest of config.json is written back as read.
+async function setChannel(s, on) {
+  try {
+    const disk = JSON.parse(await desktop.fs.readFile(CONFIG, "utf8"));
+    disk[s] = { ...(disk[s] || {}), enabled: on };
+    await desktop.fs.writeFile(CONFIG, JSON.stringify(disk, null, 2) + "\n", "utf8");
+    config = disk;
+    render(); renderHealth();
+  } catch (e) { showHealthError("Couldn't save settings: " + e.message); }
+}
+
+function cardNode(t, draggable) {
+  const st = statusOf(t);
+  const card = el("div", "card " + st + (t.priority === "high" && active(st) ? " high" : "") + (draggable ? "" : " flat"));
+  card.tabIndex = 0;
+  card.setAttribute("role", "button");
+  card.appendChild(el("div", "title", t.title));
+
+  const tags = el("div", "tags");
+  tags.appendChild(el("span", "pill " + originOf(t), originOf(t)));
+  if (t.priority === "high" && active(st)) tags.appendChild(el("span", "pill high", "urgent"));
+  if (t.due) { const d = dueInfo(t.due); tags.appendChild(el("span", "pill " + (d.overdue && active(st) ? "overdue" : "due"), d.label)); }
+  if (st === "done" && state[t.id]?.auto) tags.appendChild(el("span", "pill due", "closed by your reply"));
+  if (st === "snoozed") tags.appendChild(el("span", "pill due", "until " + new Date(state[t.id].snoozed_until).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })));
+  card.appendChild(tags);
+
+  const foot = el("div", "foot");
+  foot.appendChild(el("span", "key", keyOf.get(t.id)));
+  const where = el("span", "where");
+  where.appendChild(el("span", "src " + t.source));
+  where.appendChild(el("span", null, t.chat));
+  where.title = SOURCE_LABEL[t.source] + " · " + t.chat;
+  foot.appendChild(where);
+  const made = el("span", "age", stamp(t.created_at || t.msg_time));
+  made.title = "Created " + stamp(t.created_at || t.msg_time) + ". Asked " + stamp(t.msg_time) + " (" + ago(t.msg_time) + " ago).";
+  foot.appendChild(made);
+  const av = el("span", "avatar", initials(who(t)));
+  av.title = who(t);
+  foot.appendChild(av);
+  card.appendChild(foot);
+
+  const open = () => { openId = t.id; renderDialog(); };
+  card.onclick = open;
+  card.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } };
+  if (draggable) {
+    card.draggable = true;
+    card.ondragstart = (e) => { dragging = t.id; e.dataTransfer.setData("text/plain", t.id); e.dataTransfer.effectAllowed = "move"; card.classList.add("dragging"); };
+    card.ondragend = () => { dragging = null; render(); };
+  }
+  return card;
+}
+
+function renderDialog() {
+  const dlg = $("dlg");
+  const t = openId && tasks.find((x) => x.id === openId);
+  if (!t) { if (dlg.open) dlg.close(); return; }
+  const st = statusOf(t);
+  const box = el("div", "dlg");
+
+  const top = el("div", "dlg-top");
+  top.appendChild(el("span", "key", keyOf.get(t.id)));
+  if (active(st) || st === "done") {
+    const sel = el("select", "status " + st);
+    sel.setAttribute("aria-label", "Status");
+    for (const [key, label] of COLS) sel.appendChild(new Option(label, key));
+    sel.value = st;
+    sel.onchange = () => setStatus(t, sel.value);
+    top.appendChild(sel);
+  } else {
+    top.appendChild(el("span", "pill due", st === "snoozed" ? "snoozed" : "not a task"));
+  }
+  top.appendChild(el("span", "grow"));
+  const x = el("button", "x", "×");
+  x.setAttribute("aria-label", "Close");
+  x.onclick = () => dlg.close();
+  top.appendChild(x);
+  box.appendChild(top);
+  box.appendChild(el("h2", null, t.title));
+
+  const meta = el("div", "meta");
+  const from = el("span"); from.appendChild(el("span", "avatar", initials(who(t)))); from.appendChild(document.createTextNode(who(t)));
+  meta.appendChild(from);
+  const where = el("span"); where.appendChild(el("span", "src " + t.source)); where.appendChild(document.createTextNode(SOURCE_LABEL[t.source] + " · " + t.chat));
+  meta.appendChild(where);
+  meta.appendChild(el("span", "pill " + originOf(t), originOf(t)));
+  if (t.priority === "high") meta.appendChild(el("span", "pill high", "urgent"));
+  if (t.due) { const d = dueInfo(t.due); meta.appendChild(el("span", "pill " + (d.overdue && active(st) ? "overdue" : "due"), d.label)); }
+  if (st === "snoozed") meta.appendChild(el("span", null, "until " + new Date(state[t.id].snoozed_until).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })));
+  box.appendChild(meta);
+
+  if (t.contact) meta.appendChild(el("span", "key", t.contact));
+  const times = el("div", "times");
+  times.appendChild(el("span", null, "Created " + stamp(t.created_at || t.msg_time)));
+  times.appendChild(el("span", null, "Asked " + stamp(t.msg_time) + " (" + ago(t.msg_time) + " ago)"));
+  if (st === "done" && state[t.id]?.updated_at) times.appendChild(el("span", null, "Done " + stamp(state[t.id].updated_at)));
+  box.appendChild(times);
+
+  if (t.details) box.appendChild(el("p", "details", t.details));
+  const line = (who, iso, text, ask) => {
+    const m = el("div", "m" + (ask ? " ask" : ""));
+    m.appendChild(el("b", null, who));
+    if (iso) m.appendChild(el("time", null, stamp(iso)));
+    m.appendChild(document.createTextNode("\n" + text));
+    return m;
+  };
+  if (t.quote || t.context?.length) {
+    const thread = el("div", "thread");
+    thread.appendChild(el("h4", null, t.context?.length ? "Conversation" : "Original message"));
+    for (const c of t.context || []) thread.appendChild(line(c.me ? "You" : c.from, c.time, c.text));
+    if (t.quote) thread.appendChild(line(t.msg_from || t.requester, t.msg_time, t.quote, true));
+    box.appendChild(thread);
+    requestAnimationFrame(() => { thread.scrollTop = thread.scrollHeight; });
+  }
+  if (st === "done" && state[t.id]?.auto && state[t.id].closed_by) {
+    const reply = el("p", "quote");
+    reply.appendChild(el("b", null, "Your reply that closed it"));
+    reply.appendChild(document.createTextNode("\n" + state[t.id].closed_by));
+    box.appendChild(reply);
+  }
+
+  const actions = el("div", "actions");
+  const add = (label, fn) => { const b = el("button", "btn", label); b.onclick = fn; actions.appendChild(b); };
+  if (typeof t.link === "string" && t.link.startsWith("https://")) {
+    const a = el("a", "btn", t.source === "whatsapp" ? "Open chat in WhatsApp" : "Open in " + SOURCE_LABEL[t.source]);
+    a.href = t.link; a.target = "_blank"; a.rel = "noopener";
+    actions.appendChild(a);
+  }
+  if (active(st)) {
+    add("Snooze to tomorrow 9am", () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); setStatus(t, "snoozed", d); });
+    add("Snooze to Monday", () => { const d = new Date(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); d.setHours(9, 0, 0, 0); setStatus(t, "snoozed", d); });
+    add("Not a task", () => setStatus(t, "dismissed"));
+  } else if (st !== "done") {
+    add("Move back to To do", () => setStatus(t, "open"));
+  }
+  const o = originOf(t);
+  if (o !== "customer") add("Mark as customer", () => setOrigin(t, "customer"));
+  if (o !== "internal") add("Mark as internal", () => setOrigin(t, "internal"));
+  box.appendChild(actions);
+
+  dlg.replaceChildren(box);
+  if (!dlg.open) dlg.showModal();
+}
+
+async function readJson(name, fallback) {
+  try { return JSON.parse(await desktop.fs.readFile(DIR + "/" + name, "utf8")); }
+  catch (e) { if (String(e.message).startsWith("ENOENT")) return fallback; throw e; }
+}
+
+async function setStatus(t, s, until) {
+  state[t.id] = { status: s, updated_at: new Date().toISOString(), ...(until ? { snoozed_until: until.toISOString() } : {}) };
+  render();
+  try {
+    // re-read first so a change made in another window is not lost
+    const disk = await readJson("state.json", { tasks: {} });
+    disk.tasks = { ...(disk.tasks || {}), [t.id]: state[t.id] };
+    await desktop.fs.writeFile(DIR + "/state.json", JSON.stringify(disk, null, 1), "utf8");
+    state = disk.tasks;
+  } catch (e) { showHealthError("Couldn't save: " + e.message); }
+}
+
+// A correction to who the task came from. Kept beside the statuses so a rescan never overwrites it.
+async function setOrigin(t, o) {
+  overrides[t.id] = o;
+  render();
+  try {
+    const disk = await readJson("state.json", { tasks: {} });
+    disk.origin = { ...(disk.origin || {}), [t.id]: o };
+    await desktop.fs.writeFile(DIR + "/state.json", JSON.stringify(disk, null, 1), "utf8");
+    overrides = disk.origin;
+  } catch (e) { showHealthError("Couldn't save: " + e.message); }
+}
+
+function showHealthError(msg) {
+  const h = $("health"); h.hidden = false; h.replaceChildren(el("span", "err", msg));
+}
+
+function renderHealth() {
+  const h = $("health"); h.hidden = false; h.replaceChildren();
+  const live = running();
+  const when = status && (status.finished_at || status.started_at);
+  h.appendChild(el("span", live ? "now" : null, live ? "Syncing" : scanning ? "Starting scan" : when ? "Last scan " + ago(when) + " ago" : "No scan has run yet"));
+  const item = (label, dot, text, title, err) => {
+    const i = el("span", err ? "err" : null);
+    i.appendChild(el("span", "dot " + dot));
+    i.appendChild(document.createTextNode(label + (text ? " " + text : "")));
+    if (title) i.title = title;
+    h.appendChild(i);
+  };
+  let hint = "";
+  if (live) {
+    // one entry per channel, then the step that turns messages into tasks
+    for (const s of [...SOURCES, "tasks"]) {
+      const st = progress.steps?.[s], note = progress.notes?.[s] || "";
+      if (!st || st === "off") continue;
+      const label = s === "tasks" ? "Tasks" : SOURCE_LABEL[s];
+      if (st === "waiting") item(label, "wait", "", "Waiting");
+      else if (st === "running") item(label, "run", s === "tasks" ? "finding" : "reading", "In progress");
+      else if (st === "done") item(label, "ok", note, "Done");
+      else { item(label, "bad", "failed", note, true); hint = hint || fixHint(note); }
+    }
+  } else if (status) {
+    for (const s of SOURCES) {
+      const info = (status.sources || {})[s];
+      if (config && config[s] && !config[s].enabled) { item(SOURCE_LABEL[s], "wait", "off", "Turned off in Settings"); continue; }
+      if (!info) continue;
+      item(SOURCE_LABEL[s], info.ok ? "ok" : "bad", info.ok ? String(info.new_messages) : "failed", info.ok ? info.new_messages + " new messages last scan" : info.error || "", !info.ok);
+      if (!info.ok) hint = hint || fixHint(info.error);
+    }
+    if (status.extract_error) { item("Tasks", "bad", "failed, will retry", status.extract_error, true); hint = hint || fixHint(status.extract_error); }
+    else item("Tasks", "ok", String(status.tasks_created ?? 0) + " new", "Tasks created last scan");
+  }
+  if (hint) h.appendChild(el("span", "hint", hint));
+}
+
+// While a scan runs (started here or by the schedule) the strip follows it step by step.
+let wasRunning = false;
+async function pollProgress() {
+  try { progress = await readJson("progress.json", null); } catch (e) { return; }
+  const live = running();
+  renderHealth();
+  if (wasRunning && !live) refresh();
+  wasRunning = live;
+}
+
+// The schedule pauses while the Mac sleeps. If the data is stale when the app is looking, catch up once.
+let lastCatchUp = 0;
+function catchUpIfStale() {
+  const when = status && (status.finished_at || status.started_at);
+  const stale = !when || Date.now() - new Date(when).getTime() > 20 * 60000;
+  if (stale && !scanning && !running() && Date.now() - lastCatchUp > 10 * 60000) { lastCatchUp = Date.now(); scanNow(); }
+}
+
+async function refresh() {
+  try {
+    const [store, st, stat, cfg] = await Promise.all([
+      readJson("tasks.json", { tasks: [] }), readJson("state.json", { tasks: {} }), readJson("status.json", null),
+      desktop.fs.readFile(CONFIG, "utf8").then(JSON.parse).catch(() => config)]);
+    config = cfg;
+    tasks = store.tasks || []; state = st.tasks || {}; overrides = st.origin || {}; status = stat;
+    keyOf = new Map(tasks.map((t, i) => [t.id, "TI-" + (i + 1)]));  // tasks.json is append-only, so the number is stable
+    $("filters").hidden = false; $("scan").hidden = false;
+    if (knownIds) {
+      const fresh = tasks.filter((t) => !knownIds.has(t.id));
+      if (fresh.length) notify(fresh);
+    }
+    knownIds = new Set(tasks.map((t) => t.id));
+    render(); renderHealth(); catchUpIfStale();
+  } catch (e) {
+    showHealthError("Can't read " + DIR + ": " + e.message);
+  }
+}
+
+async function notify(fresh) {
+  try {
+    if ((await desktop.permissions.state("notifications")) !== "granted") return;
+    const body = fresh.length === 1 ? fresh[0].requester + ": " + fresh[0].title : fresh.length + " new tasks. " + fresh[0].requester + ": " + fresh[0].title;
+    await desktop.notification.show({ body: body.slice(0, 290) });
+  } catch (e) { /* notifications are optional */ }
+}
+
+async function scanNow() {
+  if (scanning) return;
+  if (running()) return;  // the schedule is already scanning
+  scanning = true; $("scan").disabled = true; $("scan").textContent = "Scanning"; renderHealth();
+  try { await desktop.childProcess.exec(SCAN_CMD, { timeout: 600000 }); }
+  catch (e) { showHealthError("Scan didn't run: " + e.message); }
+  scanning = false; $("scan").disabled = false; $("scan").textContent = "Scan now";
+  await refresh();
+}
+
+function drawIcon() {
+  const c = document.createElement("canvas"); c.width = c.height = 256;
+  const g = c.getContext("2d");
+  g.fillStyle = "#0b6e69"; g.beginPath(); g.roundRect(16, 16, 224, 224, 52); g.fill();
+  g.strokeStyle = "#ffffff"; g.lineWidth = 16; g.lineCap = "round"; g.lineJoin = "round";
+  g.beginPath(); g.moveTo(64, 150); g.lineTo(64, 184); g.lineTo(192, 184); g.lineTo(192, 150); g.stroke();
+  g.beginPath(); g.moveTo(88, 108); g.lineTo(118, 138); g.lineTo(170, 76); g.stroke();
+  return c.toDataURL("image/png");
+}
+
+async function start() {
+  await refresh();
+  setInterval(refresh, 30000);
+  pollProgress(); setInterval(pollProgress, 2500);
+  $("scan").onclick = scanNow;
+  $("search").oninput = (e) => { query = e.target.value; render(); };
+  const dlg = $("dlg");
+  dlg.addEventListener("close", () => { openId = null; });
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });  // click on the backdrop
+}
+
+(async () => {
+  desktop = await window.claude?.use("desktop") ?? null;
+  if (!desktop?.fs) {
+    const st = await desktop?.install.state().catch(() => "unavailable");
+    if (st === "available") showEmpty("Install Task Inbox on this Mac", "Your tasks live in a folder on this Mac, so the board only shows in the installed app.", "Install as app", () => desktop.install.request().catch(() => {}));
+    else if (st === "installed") showEmpty("Task Inbox is installed", "Open it from your Dock or Launchpad to see your tasks.");
+    else showEmpty("Open this in the Claude desktop app", "Your tasks live in a folder on your Mac. Open this page in the Claude desktop app and choose Install as app.");
+    return;
+  }
+  desktop.app.dock.setIcon(drawIcon()).catch(() => {});
+  desktop.window.setOptions({ width: 1180, height: 820, minWidth: 380, minHeight: 480 }).catch(() => {});
+  const perm = await desktop.permissions.state("full-access").catch(() => "unavailable");
+  if (perm === "granted") return start();
+  if (perm === "denied") return showEmpty("File access is off", "Task Inbox needs access to read ~/task-inbox on this Mac.", "Open permissions", () => desktop.permissions.manage().then(() => location.reload()).catch(() => {}));
+  showEmpty("Connect Task Inbox to this Mac", "It reads your task list from ~/task-inbox and can run a scan on demand. Nothing else is touched.", "Allow access", async () => {
+    const r = await desktop.permissions.request(["full-access", "notifications"]).catch(() => null);
+    if (r && r["full-access"] === "granted") start();
+    else showEmpty("Access wasn't granted", "Without it the app can't read your task list. You can allow it later from the app's Permissions menu.");
+  });
+})();
+</script>

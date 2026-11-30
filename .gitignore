@@ -1,0 +1,9 @@
+.env
+config.json
+data/
+logs/
+run/
+.venv/
+__pycache__/
+*.bak*
+.DS_Store

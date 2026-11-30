@@ -1,0 +1,20 @@
+{
+ "tasks": {
+  "1b6453892473": {
+   "status": "in_progress",
+   "updated_at": "2026-12-02T10:30:00+00:00"
+  },
+  "ac3478d69a3c": {
+   "status": "in_progress",
+   "updated_at": "2026-12-02T10:30:00+00:00"
+  },
+  "902ba3cda188": {
+   "status": "done",
+   "updated_at": "2026-12-02T10:30:00+00:00"
+  },
+  "0ade7c2cf97f": {
+   "status": "done",
+   "updated_at": "2026-12-02T10:30:00+00:00"
+  }
+ }
+}

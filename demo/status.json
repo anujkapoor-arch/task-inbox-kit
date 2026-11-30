@@ -1,0 +1,32 @@
+{
+ "started_at": "2026-12-02T10:30:00+00:00",
+ "finished_at": "2026-12-02T10:30:00+00:00",
+ "ok": true,
+ "tasks_created": 3,
+ "sources": {
+  "slack": {
+   "ok": true,
+   "new_messages": 6,
+   "last_ok_at": "2026-12-02T10:30:00+00:00",
+   "chats": []
+  },
+  "whatsapp": {
+   "ok": true,
+   "new_messages": 4,
+   "last_ok_at": "2026-12-02T10:30:00+00:00",
+   "chats": []
+  },
+  "telegram": {
+   "ok": true,
+   "new_messages": 2,
+   "last_ok_at": "2026-12-02T10:30:00+00:00",
+   "chats": []
+  },
+  "gmail": {
+   "ok": true,
+   "new_messages": 3,
+   "last_ok_at": "2026-12-02T10:30:00+00:00",
+   "chats": []
+  }
+ }
+}

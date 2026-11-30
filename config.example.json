@@ -1,0 +1,41 @@
+{
+  "me": {
+    "name": "Your Name",
+    "role": "runs customer onboarding at Acme (a software company)",
+    "company": "Acme",
+    "email": "you@acme.com",
+    "work_domain": "acme.com",
+    "slack_user_id": "U0123456789",
+    "telegram_username": ""
+  },
+  "timezone": "Asia/Kolkata",
+  "backfill_hours": 48,
+  "models": {
+    "extract": "sonnet",
+    "gmail": "haiku"
+  },
+  "gmail": {
+    "enabled": true,
+    "query": "in:inbox -category:promotions -category:social -category:forums"
+  },
+  "slack": {
+    "enabled": true
+  },
+  "telegram": {
+    "enabled": false,
+    "group_name_patterns": ["acme"],
+    "group_block_patterns": [],
+    "include_dms": false,
+    "dm_allow": []
+  },
+  "whatsapp": {
+    "enabled": false,
+    "store_dir": "~/whatsapp-mcp/whatsapp-bridge/store",
+    "group_name_patterns": ["acme"],
+    "group_block_patterns": [],
+    "dm_rule": "work_group_members",
+    "dm_allow": [],
+    "dm_block": []
+  },
+  "auto_close": false
+}

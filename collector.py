@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Task Inbox collector.
+"""Yes Boss collector.
 
 Every run: pull new messages aimed at you from Slack, WhatsApp, Telegram and
 Gmail, ask Claude which of them are asks, and append tasks to data/tasks.json.
-The Task Inbox board reads that file.
+The Yes Boss board reads that file.
 
 Run with the repo's venv python (install.sh creates it):
     .venv/bin/python collector.py

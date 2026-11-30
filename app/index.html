@@ -1,30 +1,21 @@
-<title>Task Inbox</title>
+<title>Yes Boss</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access", "notifications"]}</script>
 <style>
 /* Layout: a full-height app. Header and filter rows stay put; below them a three-column kanban board (To do, In progress, Done) where each column scrolls on its own. Cards drag between columns and open a detail dialog. Snoozed and Not tasks are flat lists behind view tabs. */
 :root {
-  --bg: #f3f5f7; --surface: #ffffff; --col: #e9edf1; --line: #dde2e8; --fg: #17202b; --muted: #5d6a79;
-  --accent: #0b6e69; --accent-fg: #ffffff; --accent-soft: #dff0ee;
-  --high: #b3261e; --high-soft: #fbe6e3; --warn: #8a5a00; --ok: #1f7a3f; --bad: #b3261e;
-  --slack: #7c3085; --whatsapp: #1c8a4b; --telegram: #1f7fc4; --gmail: #c5392b;
-  --shadow: 0 1px 2px rgba(23, 32, 43, .12);
-  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  /* Colour columns + Figtree, light only (chosen 2026-11-30 from design/looks.html). One look by choice, so no dark blocks. */
+  color-scheme: light;
+  --bg: #f8fafc; --surface: #ffffff; --col: #eef2f7; --line: #e2e8f0; --fg: #0f172a; --muted: #5b6b82;
+  --accent: #2563eb; --accent-fg: #ffffff; --accent-soft: #dbeafe;
+  --high: #dc2626; --high-soft: #fee2e2; --warn: #9a5b00; --ok: #15803d; --bad: #dc2626;
+  --todo: #e6f0ff; --prog: #fff3d1; --done: #dcfce7; --todo-h: #1d4ed8; --prog-h: #9a5b00; --done-h: #15803d;
+  --slack: #9333ea; --whatsapp: #16a34a; --telegram: #0284c7; --gmail: #dc2626;
+  --shadow: 0 1px 2px rgba(20, 30, 50, .14);
+  --sans: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #12171d; --surface: #222b36; --col: #19202a; --line: #2b3541; --fg: #e6ebf1; --muted: #93a0b0;
-  --accent: #4fc3bb; --accent-fg: #06201e; --accent-soft: #173734;
-  --high: #ff8a80; --high-soft: #3d1f1c; --warn: #e2b455; --ok: #6fcf8f; --bad: #ff8a80;
-  --slack: #c98ad1; --whatsapp: #5fd08c; --telegram: #6bb8ee; --gmail: #f08b7f;
-  --shadow: 0 1px 2px rgba(0, 0, 0, .4); color-scheme: dark } }
-:root[data-theme="dark"] {
-  --bg: #12171d; --surface: #222b36; --col: #19202a; --line: #2b3541; --fg: #e6ebf1; --muted: #93a0b0;
-  --accent: #4fc3bb; --accent-fg: #06201e; --accent-soft: #173734;
-  --high: #ff8a80; --high-soft: #3d1f1c; --warn: #e2b455; --ok: #6fcf8f; --bad: #ff8a80;
-  --slack: #c98ad1; --whatsapp: #5fd08c; --telegram: #6bb8ee; --gmail: #f08b7f;
-  --shadow: 0 1px 2px rgba(0, 0, 0, .4); color-scheme: dark }
 
 html, body { height: 100%; }
 [hidden] { display: none !important; }
@@ -35,11 +26,13 @@ button:focus-visible, input:focus-visible, a:focus-visible, select:focus-visible
 
 header { flex: none; border-bottom: 1px solid var(--line); }
 .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-block: 14px 10px; }
-h1 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+h1 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -0.01em; }
+.logo { width: 30px; height: 30px; flex: none; margin-right: -6px; }
 .count { font-family: var(--mono); font-size: 13px; color: var(--muted); }
 .grow { flex: 1; min-width: 0; }
 .btn { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 6px 12px; font-weight: 500; }
 .btn:hover { border-color: var(--accent); }
+#scan { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
 .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 .btn[disabled] { opacity: .55; cursor: default; }
 .health { display: flex; flex-wrap: wrap; gap: 4px 14px; padding-bottom: 10px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
@@ -85,18 +78,20 @@ select.chip.on { background: var(--accent-soft); border-color: var(--accent); }
 
 .board { flex: 1; min-height: 0; display: flex; gap: 12px; padding-bottom: 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; }
 .col { flex: 1 0 290px; scroll-snap-align: start; display: flex; flex-direction: column; min-height: 0; background: var(--col); border-radius: 8px; border: 2px solid transparent; }
-.col.over { border-color: var(--accent); background: var(--accent-soft); }
-.col-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 12px 12px 8px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
-.col-head .n { font-family: var(--mono); font-weight: 500; letter-spacing: 0; }
+.col-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 12px 12px 8px; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.col-head .n { font-family: var(--mono); font-weight: 500; letter-spacing: 0; color: var(--muted); }
+.col.open { background: var(--todo); } .col.in_progress { background: var(--prog); } .col.done { background: var(--done); }
+.col.open .col-head { color: var(--todo-h); } .col.in_progress .col-head { color: var(--prog-h); } .col.done .col-head { color: var(--done-h); }
+.col.over { border-color: var(--accent); }
 .col-body { flex: 1; min-height: 60px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 2px 6px 8px; }
 .col-note { color: var(--muted); font-size: 12.5px; text-align: center; padding: 18px 10px; }
 
-.card { background: var(--surface); border-radius: 6px; box-shadow: var(--shadow); padding: 10px 12px; cursor: grab; display: flex; flex-direction: column; gap: 8px; border-left: 3px solid transparent; }
+.card { background: var(--surface); border-radius: 8px; box-shadow: var(--shadow); padding: 10px 12px; cursor: grab; display: flex; flex-direction: column; gap: 8px; border-left: 3px solid transparent; }
 .card:hover { background: color-mix(in srgb, var(--surface) 92%, var(--accent)); }
 .card.high { border-left-color: var(--high); }
 .card.dragging { opacity: .4; }
 .card.flat { cursor: pointer; }
-.title { font-weight: 500; font-size: 14px; overflow-wrap: anywhere; }
+.title { font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
 .col.done .title, .card.dismissed .title { color: var(--muted); }
 .col.done .title { text-decoration: line-through; }
 .tags { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -115,7 +110,16 @@ select.chip.on { background: var(--accent-soft); border-color: var(--accent); }
 
 .list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px 2px 30px; max-width: 760px; width: 100%; }
 
-dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--fg); padding: 0; width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 48px); }
+/* The dialog itself is an invisible row: previous arrow, the task panel, next arrow. */
+dialog { border: 0; background: none; color: var(--fg); padding: 0; width: min(760px, calc(100vw - 16px)); max-width: none; max-height: calc(100vh - 32px); overflow: visible; }
+dialog[open] { display: flex; align-items: center; gap: 10px; }
+.panel { flex: 1; min-width: 0; max-height: calc(100vh - 48px); overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.nav { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; padding: 0; }
+.nav:hover:not([disabled]) { border-color: var(--accent); background: var(--accent-soft); }
+.nav[disabled] { opacity: .3; cursor: default; }
+.nav svg { width: 16px; height: 16px; }
+.pos { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+@media (max-width: 520px) { dialog[open] { gap: 4px; } .nav { width: 30px; height: 30px; } }
 dialog::backdrop { background: rgba(10, 15, 20, .5); }
 .dlg { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px 20px; }
 .dlg-top { display: flex; align-items: center; gap: 10px; }
@@ -127,6 +131,9 @@ dialog::backdrop { background: rgba(10, 15, 20, .5); }
 .status.done { background: var(--accent-soft); border-color: var(--accent); }
 .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; color: var(--muted); align-items: center; }
 .meta span { display: inline-flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+.duerow { display: inline-flex; align-items: center; gap: 6px; }
+.duerow input { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 4px; }
+.times { align-items: center; }
 .times { font-family: var(--mono); font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 2px 16px; }
 .thread { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; background: var(--bg); border-radius: 6px; font-size: 13px; max-height: 260px; overflow-y: auto; }
 .thread h4 { margin: 0; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
@@ -151,7 +158,12 @@ dialog::backdrop { background: rgba(10, 15, 20, .5); }
 <header>
   <div class="wrap">
     <div class="head">
-      <h1>Task Inbox</h1>
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M10 3h12a8 8 0 0 1 8 8v5a8 8 0 0 1-8 8h-7.2L8.6 29.2c-.7.6-1.6.1-1.6-.8V23.3A8 8 0 0 1 2 16v-5a8 8 0 0 1 8-8z" fill="#2563eb"/>
+        <path d="M10.2 13.8l4 4 7.8-8.6" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="25.5" cy="25.5" r="3.5" fill="#f59e0b"/>
+      </svg>
+      <h1>Yes Boss</h1>
       <span class="count" id="count"></span>
       <span class="grow"></span>
       <button class="btn" id="scan" hidden>Scan now</button>
@@ -179,7 +191,7 @@ dialog::backdrop { background: rgba(10, 15, 20, .5); }
 
 <script>
 const DIR = "~/task-inbox/data";
-// The repo must live at ~/task-inbox. If you cloned it somewhere else, change these three paths before you publish this page.
+// The repo must live at ~/task-inbox. If you cloned it somewhere else, change DIR, CONFIG and SCAN_CMD before you publish this page.
 const SCAN_CMD = "mkdir -p $HOME/task-inbox/logs && $HOME/task-inbox/.venv/bin/python $HOME/task-inbox/collector.py >> $HOME/task-inbox/logs/collector.log 2>&1";
 const SOURCES = ["slack", "whatsapp", "telegram", "gmail"];
 const SOURCE_LABEL = { slack: "Slack", whatsapp: "WhatsApp", telegram: "Telegram", gmail: "Gmail" };
@@ -199,7 +211,8 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
 let desktop = null, tasks = [], state = {}, overrides = {}, status = null, keyOf = new Map();
-let view = "board", sourceFilter = null, originFilter = null, urgentOnly = false, dueOnly = false, personFilter = "", query = "";
+let view = "board", sourceFilter = null, originFilter = null, urgentOnly = false, dueFilter = "", sortBy = "priority", dues = {}, personFilter = "", query = "";
+let order = {};  // ids per column or list, in the order shown: what the dialog arrows step through
 let openId = null, dragging = null, knownIds = null, scanning = false, progress = null, config = null;
 const running = () => !!(progress && progress.running && Date.now() - new Date(progress.updated_at || progress.started_at).getTime() < 12 * 60000);
 function fixHint(err) {
@@ -207,6 +220,26 @@ function fixHint(err) {
   return "";
 }
 
+const dueOf = (t) => (t.id in dues ? dues[t.id] : t.due) || null;  // a date set in the app wins over the scanned one
+const daysTo = (due) => { const a = new Date(); a.setHours(0, 0, 0, 0); return Math.round((new Date(due + "T00:00:00") - a) / 86400000); };
+const DUE_FILTERS = [["", "Any due date"], ["overdue", "Overdue"], ["today", "Due today"], ["week", "Due in 7 days"], ["any", "Has a due date"], ["none", "No due date"]];
+function dueMatch(t, f) {
+  const d = dueOf(t);
+  if (!f) return true;
+  if (f === "none") return !d;
+  if (!d) return false;
+  const n = daysTo(d);
+  return f === "any" || (f === "overdue" && n < 0) || (f === "today" && n === 0) || (f === "week" && n >= 0 && n <= 7);
+}
+const SORTS = [["priority", "Sort: urgent first"], ["due", "Sort: due date"], ["new", "Sort: newest"], ["old", "Sort: oldest"]];
+const RANK = { high: 0, normal: 1, low: 2 };
+const byPriority = (a, b) => (RANK[a.priority] ?? 1) - (RANK[b.priority] ?? 1) || new Date(b.msg_time) - new Date(a.msg_time);
+const SORTERS = {
+  priority: byPriority,
+  due: (a, b) => { const x = dueOf(a), y = dueOf(b); return x && y ? x.localeCompare(y) || byPriority(a, b) : x ? -1 : y ? 1 : byPriority(a, b); },
+  new: (a, b) => new Date(b.msg_time) - new Date(a.msg_time),
+  old: (a, b) => new Date(a.msg_time) - new Date(b.msg_time),
+};
 const originOf = (t) => overrides[t.id] || t.origin || "internal";
 const who = (t) => t.requester || t.msg_from || "Unknown";
 const active = (s) => s === "open" || s === "in_progress";
@@ -250,6 +283,7 @@ function showEmpty(title, text, btnLabel, onClick) {
 
 function render() {
   if (dragging) return;  // a redraw would cancel the drag
+  order = {};
   const counts = { open: 0, in_progress: 0, done: 0, snoozed: 0, dismissed: 0 };
   for (const t of tasks) counts[statusOf(t)] = (counts[statusOf(t)] || 0) + 1;
   $("count").textContent = counts.open + " to do · " + counts.in_progress + " in progress";
@@ -293,7 +327,18 @@ function render() {
   for (const s of SOURCES) chip(via, SOURCE_LABEL[s], sourceFilter === s, () => { sourceFilter = sourceFilter === s ? null : s; render(); }, null, s);
   const show = group("Show");
   chip(show, "Urgent", urgentOnly, () => { urgentOnly = !urgentOnly; render(); }, inView.filter((t) => t.priority === "high").length);
-  chip(show, "Has due date", dueOnly, () => { dueOnly = !dueOnly; render(); }, inView.filter((t) => t.due).length);
+  const nOver = inView.filter((t) => active(statusOf(t)) && dueMatch(t, "overdue")).length;
+  chip(show, "Overdue", dueFilter === "overdue", () => { dueFilter = dueFilter === "overdue" ? "" : "overdue"; render(); }, nOver);
+  const pick = (opts, value, label, onChange, on) => {
+    const x = el("select", "chip" + (on ? " on" : ""));
+    x.setAttribute("aria-label", label);
+    for (const [v, text] of opts) x.appendChild(new Option(text, v));
+    x.value = value;
+    x.onchange = () => onChange(x.value);
+    return x;
+  };
+  show.appendChild(pick(DUE_FILTERS.map(([v, text]) => [v, v ? text + " (" + inView.filter((t) => dueMatch(t, v)).length + ")" : text]),
+    dueFilter, "Filter by due date", (v) => { dueFilter = v; render(); }, dueFilter));
   const sel = el("select", "chip" + (personFilter ? " on" : ""));
   sel.setAttribute("aria-label", "Filter by person");
   sel.appendChild(new Option("Anyone", ""));
@@ -301,11 +346,12 @@ function render() {
   sel.value = personFilter;
   sel.onchange = () => { personFilter = sel.value; render(); };
   show.appendChild(sel);
+  frow.appendChild(pick(SORTS, sortBy, "Sort tasks", (v) => { sortBy = v; render(); }, sortBy !== "priority"));
   const q = query.trim().toLowerCase();
-  const filtered = originFilter || sourceFilter || urgentOnly || dueOnly || personFilter;
+  const filtered = originFilter || sourceFilter || urgentOnly || dueFilter || personFilter;
   if (filtered) {
     const c = el("button", "clear", "Clear filters");
-    c.onclick = () => { originFilter = sourceFilter = null; urgentOnly = dueOnly = false; personFilter = ""; render(); };
+    c.onclick = () => { originFilter = sourceFilter = null; urgentOnly = false; dueFilter = personFilter = ""; render(); };
     frow.appendChild(c);
   }
 
@@ -313,7 +359,7 @@ function render() {
     .filter((t) => !sourceFilter || t.source === sourceFilter)
     .filter((t) => !originFilter || originOf(t) === originFilter)
     .filter((t) => !urgentOnly || t.priority === "high")
-    .filter((t) => !dueOnly || t.due)
+    .filter((t) => dueMatch(t, dueFilter))
     .filter((t) => !personFilter || who(t) === personFilter)
     .filter((t) => !q || [t.title, t.details, t.requester, t.chat, keyOf.get(t.id)].join(" ").toLowerCase().includes(q));
 
@@ -330,9 +376,8 @@ function renderBoard(shown, counts, filtered) {
   const rank = { high: 0, normal: 1, low: 2 };
   const board = $("board"); board.replaceChildren();
   for (const [key, label] of COLS) {
-    const items = shown.filter((t) => statusOf(t) === key).sort((a, b) => key === "done"
-      ? doneAt(b) - doneAt(a)
-      : (rank[a.priority] ?? 1) - (rank[b.priority] ?? 1) || new Date(b.msg_time) - new Date(a.msg_time));
+    const items = shown.filter((t) => statusOf(t) === key).sort(key === "done" && sortBy === "priority" ? (a, b) => doneAt(b) - doneAt(a) : SORTERS[sortBy]);
+    order[key] = items.map((t) => t.id);
     const col = el("section", "col " + key);
     const head = el("div", "col-head", label);
     head.appendChild(el("span", "n", String(items.length)));
@@ -362,7 +407,8 @@ function renderBoard(shown, counts, filtered) {
 
 function renderList(shown, filtered) {
   const list = $("list"); list.replaceChildren();
-  shown.sort((a, b) => new Date(b.msg_time) - new Date(a.msg_time));
+  shown.sort(SORTERS[sortBy === "priority" ? "new" : sortBy]);
+  order[view] = shown.map((t) => t.id);
   for (const t of shown) list.appendChild(cardNode(t, false));
   if (!shown.length) list.appendChild(el("div", "col-note", filtered ? "No tasks match these filters." : "Nothing here."));
 }
@@ -417,7 +463,7 @@ function cardNode(t, draggable) {
   const tags = el("div", "tags");
   tags.appendChild(el("span", "pill " + originOf(t), originOf(t)));
   if (t.priority === "high" && active(st)) tags.appendChild(el("span", "pill high", "urgent"));
-  if (t.due) { const d = dueInfo(t.due); tags.appendChild(el("span", "pill " + (d.overdue && active(st) ? "overdue" : "due"), d.label)); }
+  if (dueOf(t)) { const d = dueInfo(dueOf(t)); tags.appendChild(el("span", "pill " + (d.overdue && active(st) ? "overdue" : "due"), d.label)); }
   if (st === "done" && state[t.id]?.auto) tags.appendChild(el("span", "pill due", "closed by your reply"));
   if (st === "snoozed") tags.appendChild(el("span", "pill due", "until " + new Date(state[t.id].snoozed_until).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })));
   card.appendChild(tags);
@@ -448,12 +494,26 @@ function cardNode(t, draggable) {
   return card;
 }
 
+// Change a task's status from the dialog and step to the task that followed it in the same column.
+function moveOn(t, s, until) {
+  const l = order[statusOf(t)] || [], i = l.indexOf(t.id);
+  if (s !== statusOf(t)) openId = i < 0 ? null : l[i + 1] ?? l[i - 1] ?? null;
+  setStatus(t, s, until);
+}
+function step(dir) {
+  const t = openId && tasks.find((x) => x.id === openId);
+  if (!t) return;
+  const l = order[statusOf(t)] || [], next = l[l.indexOf(t.id) + dir];
+  if (l.includes(t.id) && next) { openId = next; renderDialog(); }
+}
+
 function renderDialog() {
   const dlg = $("dlg");
   const t = openId && tasks.find((x) => x.id === openId);
   if (!t) { if (dlg.open) dlg.close(); return; }
   const st = statusOf(t);
   const box = el("div", "dlg");
+  const seq = order[st] || [], at = seq.indexOf(t.id);
 
   const top = el("div", "dlg-top");
   top.appendChild(el("span", "key", keyOf.get(t.id)));
@@ -462,12 +522,13 @@ function renderDialog() {
     sel.setAttribute("aria-label", "Status");
     for (const [key, label] of COLS) sel.appendChild(new Option(label, key));
     sel.value = st;
-    sel.onchange = () => setStatus(t, sel.value);
+    sel.onchange = () => moveOn(t, sel.value);
     top.appendChild(sel);
   } else {
     top.appendChild(el("span", "pill due", st === "snoozed" ? "snoozed" : "not a task"));
   }
   top.appendChild(el("span", "grow"));
+  if (at >= 0 && seq.length > 1) top.appendChild(el("span", "pos", (at + 1) + " of " + seq.length));
   const x = el("button", "x", "×");
   x.setAttribute("aria-label", "Close");
   x.onclick = () => dlg.close();
@@ -482,7 +543,7 @@ function renderDialog() {
   meta.appendChild(where);
   meta.appendChild(el("span", "pill " + originOf(t), originOf(t)));
   if (t.priority === "high") meta.appendChild(el("span", "pill high", "urgent"));
-  if (t.due) { const d = dueInfo(t.due); meta.appendChild(el("span", "pill " + (d.overdue && active(st) ? "overdue" : "due"), d.label)); }
+  if (dueOf(t)) { const d = dueInfo(dueOf(t)); meta.appendChild(el("span", "pill " + (d.overdue && active(st) ? "overdue" : "due"), d.label)); }
   if (st === "snoozed") meta.appendChild(el("span", null, "until " + new Date(state[t.id].snoozed_until).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })));
   box.appendChild(meta);
 
@@ -491,6 +552,12 @@ function renderDialog() {
   times.appendChild(el("span", null, "Created " + stamp(t.created_at || t.msg_time)));
   times.appendChild(el("span", null, "Asked " + stamp(t.msg_time) + " (" + ago(t.msg_time) + " ago)"));
   if (st === "done" && state[t.id]?.updated_at) times.appendChild(el("span", null, "Done " + stamp(state[t.id].updated_at)));
+  const dueRow = el("label", "duerow", "Due ");
+  const dueIn = el("input"); dueIn.type = "date"; dueIn.value = dueOf(t) || "";
+  dueIn.onchange = () => setDue(t, dueIn.value || null);
+  dueRow.appendChild(dueIn);
+  if (dueOf(t)) { const c = el("button", "clear", "Remove"); c.type = "button"; c.onclick = (e) => { e.preventDefault(); setDue(t, null); }; dueRow.appendChild(c); }
+  times.appendChild(dueRow);
   box.appendChild(times);
 
   if (t.details) box.appendChild(el("p", "details", t.details));
@@ -524,18 +591,27 @@ function renderDialog() {
     actions.appendChild(a);
   }
   if (active(st)) {
-    add("Snooze to tomorrow 9am", () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); setStatus(t, "snoozed", d); });
-    add("Snooze to Monday", () => { const d = new Date(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); d.setHours(9, 0, 0, 0); setStatus(t, "snoozed", d); });
-    add("Not a task", () => setStatus(t, "dismissed"));
+    add("Snooze to tomorrow 9am", () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); moveOn(t, "snoozed", d); });
+    add("Snooze to Monday", () => { const d = new Date(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); d.setHours(9, 0, 0, 0); moveOn(t, "snoozed", d); });
+    add("Not a task", () => moveOn(t, "dismissed"));
   } else if (st !== "done") {
-    add("Move back to To do", () => setStatus(t, "open"));
+    add("Move back to To do", () => moveOn(t, "open"));
   }
   const o = originOf(t);
   if (o !== "customer") add("Mark as customer", () => setOrigin(t, "customer"));
   if (o !== "internal") add("Mark as internal", () => setOrigin(t, "internal"));
   box.appendChild(actions);
 
-  dlg.replaceChildren(box);
+  const arrow = (dir, label, path) => {
+    const b = el("button", "nav");
+    b.setAttribute("aria-label", label); b.title = label;
+    b.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + path + '"/></svg>';
+    b.disabled = at < 0 || !seq[at + dir];
+    b.onclick = () => step(dir);
+    return b;
+  };
+  const panel = el("div", "panel"); panel.appendChild(box);
+  dlg.replaceChildren(arrow(-1, "Previous task", "M10 3L5 8l5 5"), panel, arrow(1, "Next task", "M6 3l5 5-5 5"));
   if (!dlg.open) dlg.showModal();
 }
 
@@ -557,6 +633,17 @@ async function setStatus(t, s, until) {
 }
 
 // A correction to who the task came from. Kept beside the statuses so a rescan never overwrites it.
+async function setDue(t, d) {
+  dues[t.id] = d;
+  render();
+  try {
+    const disk = await readJson("state.json", { tasks: {} });
+    disk.due = { ...(disk.due || {}), [t.id]: d };
+    await desktop.fs.writeFile(DIR + "/state.json", JSON.stringify(disk, null, 1), "utf8");
+    dues = disk.due;
+  } catch (e) { showHealthError("Couldn't save: " + e.message); }
+}
+
 async function setOrigin(t, o) {
   overrides[t.id] = o;
   render();
@@ -634,7 +721,7 @@ async function refresh() {
       readJson("tasks.json", { tasks: [] }), readJson("state.json", { tasks: {} }), readJson("status.json", null),
       desktop.fs.readFile(CONFIG, "utf8").then(JSON.parse).catch(() => config)]);
     config = cfg;
-    tasks = store.tasks || []; state = st.tasks || {}; overrides = st.origin || {}; status = stat;
+    tasks = store.tasks || []; state = st.tasks || {}; overrides = st.origin || {}; dues = st.due || {}; status = stat;
     keyOf = new Map(tasks.map((t, i) => [t.id, "TI-" + (i + 1)]));  // tasks.json is append-only, so the number is stable
     $("filters").hidden = false; $("scan").hidden = false;
     if (knownIds) {
@@ -667,12 +754,14 @@ async function scanNow() {
 }
 
 function drawIcon() {
+  // same mark as the header logo: a reply bubble with a tick, on a white tile
   const c = document.createElement("canvas"); c.width = c.height = 256;
   const g = c.getContext("2d");
-  g.fillStyle = "#0b6e69"; g.beginPath(); g.roundRect(16, 16, 224, 224, 52); g.fill();
-  g.strokeStyle = "#ffffff"; g.lineWidth = 16; g.lineCap = "round"; g.lineJoin = "round";
-  g.beginPath(); g.moveTo(64, 150); g.lineTo(64, 184); g.lineTo(192, 184); g.lineTo(192, 150); g.stroke();
-  g.beginPath(); g.moveTo(88, 108); g.lineTo(118, 138); g.lineTo(170, 76); g.stroke();
+  g.fillStyle = "#ffffff"; g.beginPath(); g.roundRect(16, 16, 224, 224, 52); g.fill();
+  g.translate(40, 40); g.scale(5.5, 5.5);
+  g.fillStyle = "#2563eb"; g.fill(new Path2D("M10 3h12a8 8 0 0 1 8 8v5a8 8 0 0 1-8 8h-7.2L8.6 29.2c-.7.6-1.6.1-1.6-.8V23.3A8 8 0 0 1 2 16v-5a8 8 0 0 1 8-8z"));
+  g.strokeStyle = "#ffffff"; g.lineWidth = 3; g.lineCap = "round"; g.lineJoin = "round"; g.stroke(new Path2D("M10.2 13.8l4 4 7.8-8.6"));
+  g.fillStyle = "#f59e0b"; g.beginPath(); g.arc(25.5, 25.5, 3.5, 0, Math.PI * 2); g.fill();
   return c.toDataURL("image/png");
 }
 
@@ -685,14 +774,18 @@ async function start() {
   const dlg = $("dlg");
   dlg.addEventListener("close", () => { openId = null; });
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });  // click on the backdrop
+  document.addEventListener("keydown", (e) => {  // on the document: redrawing the dialog drops focus from inside it
+    if (!dlg.open || e.target.tagName === "SELECT" || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+    e.preventDefault(); step(e.key === "ArrowLeft" ? -1 : 1);
+  });
 }
 
 (async () => {
   desktop = await window.claude?.use("desktop") ?? null;
   if (!desktop?.fs) {
     const st = await desktop?.install.state().catch(() => "unavailable");
-    if (st === "available") showEmpty("Install Task Inbox on this Mac", "Your tasks live in a folder on this Mac, so the board only shows in the installed app.", "Install as app", () => desktop.install.request().catch(() => {}));
-    else if (st === "installed") showEmpty("Task Inbox is installed", "Open it from your Dock or Launchpad to see your tasks.");
+    if (st === "available") showEmpty("Install Yes Boss on this Mac", "Your tasks live in a folder on this Mac, so the board only shows in the installed app.", "Install as app", () => desktop.install.request().catch(() => {}));
+    else if (st === "installed") showEmpty("Yes Boss is installed", "Open it from your Dock or Launchpad to see your tasks.");
     else showEmpty("Open this in the Claude desktop app", "Your tasks live in a folder on your Mac. Open this page in the Claude desktop app and choose Install as app.");
     return;
   }
@@ -700,8 +793,8 @@ async function start() {
   desktop.window.setOptions({ width: 1180, height: 820, minWidth: 380, minHeight: 480 }).catch(() => {});
   const perm = await desktop.permissions.state("full-access").catch(() => "unavailable");
   if (perm === "granted") return start();
-  if (perm === "denied") return showEmpty("File access is off", "Task Inbox needs access to read ~/task-inbox on this Mac.", "Open permissions", () => desktop.permissions.manage().then(() => location.reload()).catch(() => {}));
-  showEmpty("Connect Task Inbox to this Mac", "It reads your task list from ~/task-inbox and can run a scan on demand. Nothing else is touched.", "Allow access", async () => {
+  if (perm === "denied") return showEmpty("File access is off", "Yes Boss needs access to read ~/task-inbox on this Mac.", "Open permissions", () => desktop.permissions.manage().then(() => location.reload()).catch(() => {}));
+  showEmpty("Connect Yes Boss to this Mac", "It reads your task list from ~/task-inbox and can run a scan on demand. Nothing else is touched.", "Allow access", async () => {
     const r = await desktop.permissions.request(["full-access", "notifications"]).catch(() => null);
     if (r && r["full-access"] === "granted") start();
     else showEmpty("Access wasn't granted", "Without it the app can't read your task list. You can allow it later from the app's Permissions menu.");

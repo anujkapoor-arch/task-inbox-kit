@@ -16,12 +16,12 @@ Change which mail is read with `gmail.query` in `config.json` (Gmail search synt
 
 ## Slack
 
-Task Inbox uses Slack search to find messages sent to you or mentioning you, so it needs a **user** token (`xoxp-`), not a bot token.
+Yes Boss uses Slack search to find messages sent to you or mentioning you, so it needs a **user** token (`xoxp-`), not a bot token.
 
 1. Go to https://api.slack.com/apps > **Create New App** > **From a manifest**, pick your workspace, and paste:
    ```yaml
    display_information:
-     name: Task Inbox
+     name: Yes Boss
    oauth_config:
      scopes:
        user:
@@ -64,7 +64,7 @@ The session string is a full login to your Telegram account. Keep it secret. You
 **Read this first.** WhatsApp has no official API for personal accounts. This route uses [lharries/whatsapp-mcp](https://github.com/lharries/whatsapp-mcp), which runs an unofficial client (whatsmeow) linked to your account like WhatsApp Web. WhatsApp can restrict numbers that use unofficial clients. Use it at your own risk.
 
 1. Follow the whatsapp-mcp README to build and run its `whatsapp-bridge` (needs Go), and scan the QR code with your phone. The bridge has to keep running for new messages to arrive.
-2. Task Inbox only reads the bridge's local SQLite files. It never sends anything. Point `whatsapp.store_dir` in `config.json` at the bridge's `store` folder (default `~/whatsapp-mcp/whatsapp-bridge/store`).
+2. Yes Boss only reads the bridge's local SQLite files. It never sends anything. Point `whatsapp.store_dir` in `config.json` at the bridge's `store` folder (default `~/whatsapp-mcp/whatsapp-bridge/store`).
 3. Set `whatsapp.enabled` to `true` and list parts of your work group names in `group_name_patterns`.
 4. DMs: with `"dm_rule": "work_group_members"` a DM is read only if the sender is also in one of those work groups. Add numbers to `dm_allow` or `dm_block` to override.
 5. Test: `.venv/bin/python collector.py --dry-run --only whatsapp`

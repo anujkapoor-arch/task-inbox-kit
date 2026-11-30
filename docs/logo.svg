@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Yes Boss">
+  <path d="M10 3h12a8 8 0 0 1 8 8v5a8 8 0 0 1-8 8h-7.2L8.6 29.2c-.7.6-1.6.1-1.6-.8V23.3A8 8 0 0 1 2 16v-5a8 8 0 0 1 8-8z" fill="#2563eb"/>
+  <path d="M10.2 13.8l4 4 7.8-8.6" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="25.5" cy="25.5" r="3.5" fill="#f59e0b"/>
+</svg>

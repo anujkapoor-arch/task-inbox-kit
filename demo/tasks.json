@@ -30,7 +30,7 @@
    "requester": "Daniel Okafor",
    "title": "Share staging API keys with Northpeak's dev team",
    "details": "Northpeak's developer asked for staging keys so they can start testing this week.",
-   "due": null,
+   "due": "2026-12-01",
    "priority": "normal",
    "origin": "customer",
    "quote": "Hi, could you share the staging API keys with our dev team? We'd like to start testing this week.",

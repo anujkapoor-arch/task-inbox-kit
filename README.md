@@ -1,10 +1,12 @@
-# Task Inbox
+<img src="docs/logo.svg" width="56" alt="Yes Boss logo">
+
+# Yes Boss
 
 A to-do list you never type.
 
-Every 15 minutes Task Inbox reads your Gmail, Slack, Telegram and (optionally) WhatsApp, picks out the messages where someone asked **you** to do something, and puts each one on a kanban board with who asked, where, the due date if there is one, and a link back to the original message.
+Every 15 minutes Yes Boss reads your Gmail, Slack, Telegram and (optionally) WhatsApp, picks out the messages where someone asked **you** to do something, and puts each one on a kanban board with who asked, where, the due date if there is one, and a link back to the original message.
 
-![Task Inbox board, demo data](docs/board.png)
+![Yes Boss board, demo data](docs/board.png)
 
 *The screenshot uses made-up demo data from `demo/`.*
 
@@ -95,7 +97,8 @@ Want to see the board before connecting anything? On a fresh install, copy the d
 ## Day to day
 
 - Drag cards between To do, In progress and Done.
-- Open a card for the full message, the conversation before it, and a button that opens the original in Gmail, Slack, Telegram or WhatsApp.
+- Open a card for the full message, the conversation before it, and a button that opens the original in Gmail, Slack, Telegram or WhatsApp. The arrows step to the previous or next task.
+- Set or change a due date on any task. Overdue tasks get a red chip, and the filters and sort menu can pull them to the top.
 - **Not a task** teaches it what to skip. **Snooze** hides a card until tomorrow 9am or Monday.
 - **Settings** turns channels on and off.
 

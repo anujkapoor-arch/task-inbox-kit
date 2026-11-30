@@ -1,5 +1,5 @@
 #!/bin/bash
-# Task Inbox installer for macOS. Safe to run again.
+# Yes Boss installer for macOS. Safe to run again.
 #   ./install.sh            set up the venv, config and the 15-minute schedule
 #   ./install.sh --no-schedule   set up everything except the schedule
 set -euo pipefail
@@ -7,7 +7,7 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 LABEL="com.task-inbox.collector"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 
-[ "$(uname)" = "Darwin" ] || { echo "Task Inbox runs on macOS only (launchd + the Claude desktop app)."; exit 1; }
+[ "$(uname)" = "Darwin" ] || { echo "Yes Boss runs on macOS only (launchd + the Claude desktop app)."; exit 1; }
 [ "$DIR" = "$HOME/task-inbox" ] || echo "Note: the board expects the repo at ~/task-inbox. You are in $DIR. See README, 'Installed somewhere else'."
 
 command -v python3 >/dev/null || { echo "python3 not found. Install it (https://www.python.org or 'brew install python')."; exit 1; }
